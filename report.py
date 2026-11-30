@@ -224,7 +224,7 @@ def transit(x):
 
 new=[x for x in ok if x['id'] not in prev['ok']]
 gone=[(i,v) for i,v in prev['ok'].items() if i not in allids]
-out=[f"후기: O=후기 있고 소음 불만 10% 미만(맨 위), △=후기 있고 일부 불만(주의 칸에 수), X=찾아봤지만 없음, ?=지번 비공개 등으로 못 찾음. 옆집·벽, 층간(꼭대기층 제외), 바깥(차·기차·유흥가) 소음을 쓴 사람이 각각 2명 이상·30% 이상이면 제외.\n",f"## 오늘 순위 (보증금 2천 이하, 월 실부담 70만 이하, 아크로 3km)\n","| 순위(후기 O/X/? · 전날 대비) | 매물 | 평수 | 보증금 | 월 실부담(월세+관리비+전기·가스 추정) | 회사까지(직선/도보) | 대중교통 | 입주 | 주의 | 링크 |","|---|---|---|---|---|---|---|---|---|---|"]
+out=[f"후기: O=후기 있고 소음 불만 10% 미만(맨 위), △=후기 있고 일부 불만(주의 칸에 수), X=찾아봤지만 없음, ?=지번 비공개 등으로 못 찾음. 옆집·벽, 층간(꼭대기층 제외), 바깥(차·기차·유흥가) 소음을 쓴 사람이 각각 2명 이상·30% 이상이면 제외.\n",f"## 오늘 순위 (보증금 2천 이하, 월 실부담 99만 이하, 아크로 3km)\n","| 순위(후기 O/X/? · 전날 대비) | 매물 | 평수 | 보증금 | 월 실부담(월세+관리비+전기·가스 추정) | 회사까지(직선/도보) | 대중교통 | 입주 | 주의 | 링크 |","|---|---|---|---|---|---|---|---|---|---|"]
 def arrow(x,n):
     p=prev['ok'].get(x['id'])
     if not p: return '🆕'
@@ -242,21 +242,21 @@ near=[]
 seen2=set()
 for x in R:
     hard=set(x.get('fails') or [])-PROXY
-    if x in ok or not hard or not (hard<={'예산','용도'} and ('용도' not in hard or '생활숙박' in x['type'])) or x['tot']>85 or not has_jibun(x): continue
+    if x in ok or not hard or not (hard<={'예산','용도'} and ('용도' not in hard or '생활숙박' in x['type'])) or x['tot']>120 or not has_jibun(x): continue
     x['proxy']=[f for f in (x.get('fails') or []) if f in PROXY]   # 사용자 11-24: 다중생활·근린 등은 보고에서 아예 빼라
     if rv(x)!='O' or verdict(x)[0]: continue
     k2=(akey(x),x['fl'],x['rent'])
     if k2 in seen2: continue
     seen2.add(k2);near.append(x)
 if near:
-    out.append("\n## 좋은 후기 건물인데 조건 일부 초과 (월 실부담 85만 이하)\n")
+    out.append("\n## 좋은 후기 건물인데 조건 일부 초과 (월 실부담 120만 이하)\n")
     out.append(H2);out.append(H3)
     for n,x in enumerate(sorted(near,key=lambda x:x['tot']),1):
         x['flags']=['조건 초과: '+'·'.join(sorted(set(x.get('fails') or [])-PROXY))]+([verdict(x)[1]] if verdict(x)[1] else [])+([RV[akey(x)]['why']] if RV.get(akey(x),{}).get('why') and RV[akey(x)].get('v')=='good' else [])
         nm=f"{(x['addr'] or '').replace('경기도 ','')} {x['type'][:8]} {x['af']}층 건물의 {x['fl']}층 ({x['yr'] or '?'}년)"
         out.append(f"| O {n} | {nm} | {x.get('pyd',x['py']):.1f}평 | {x['dep']:,}만 | 약 {x['tot']}만 | {x['d']/1000:.1f}km ({round(x['d']*1.3/80)}분) | - | {movein(x)} | {', '.join(x['flags'])} | [{x['src']}]({x['link']}) |")
 # 사용자 11-29: 예산(실부담 70만)만 넘는 방은 괜찮으니 따로 명시해서 보여 준다(후기·근처 나쁜 건물 판정은 똑같이)
-BMAX=100;over=[];seen3={(akey(y),y['fl'],y['rent']) for y in near}
+BUDGET=99;BMAX=120;over=[];seen3={(akey(y),y['fl'],y['dep'],y['rent']) for y in near}
 for x in R:
     hard=set(x.get('fails') or [])-PROXY
     if x in ok or hard!={'예산'} or x['tot']>BMAX: continue
@@ -266,11 +266,11 @@ for x in R:
     if near_bad(x) or verdict(x)[0] or extra(x): continue
     seen3.add(k3);over.append(x)
 if over:
-    out.append(f"\n## 예산만 초과 (월 실부담 70만 넘고 {BMAX}만 이하 — 다른 조건·후기는 통과)\n")
+    out.append(f"\n## 예산만 초과 (월 실부담 {BUDGET}만 넘고 {BMAX}만 이하 — 다른 조건·후기는 통과)\n")
     out.append(H2);out.append(H3)
     for n,x in enumerate(sorted(over,key=lambda x:(GRP.get(rv(x),2),x['tot'])),1):
         note=verdict(x)[1]
-        fl=[f"예산 초과 +{x['tot']-70}만"]+([note] if note else [])+([x['note']] if x.get('note') else [])+(['지번 비공개라 후기 조회 불가'] if not has_jibun(x) else [])
+        fl=[f"예산 초과 +{x['tot']-BUDGET}만"]+([note] if note else [])+([x['note']] if x.get('note') else [])+(['지번 비공개라 후기 조회 불가'] if not has_jibun(x) else [])
         nm=f"{(x['addr'] or '').replace('경기도 ','')} {x['type'][:8]} {x['af']}층 건물의 {x['fl']}층 ({x['yr'] or '?'}년)"
         out.append(f"| {rv(x)} {n} | {nm} | {x.get('pyd',x['py']):.1f}평 | {x['dep']:,}만 | 약 {x['tot']}만 | {x['d']/1000:.1f}km ({round(x['d']*1.3/80)}분) | - | {movein(x)} | {', '.join(fl)} | [{x['src']}]({x['link']}) |")
 out.append(f"\n- 새 매물(통과): {len(new)}건 / 어제 후보 중 사라짐: {len(gone)}건")

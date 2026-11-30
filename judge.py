@@ -12,6 +12,7 @@ def flo(s,af=0):
     m=re.match(r'(\d+)',s)
     if m: return int(m.group(1))
     return (max(af-1,1) if '고' in s else max(af//2,1) if '중' in s else 1) if af else (9 if '고' in s else 5 if '중' in s else 0)
+BUDGET=99   # 사용자 11-30: 월 실부담 상한 70→99만
 recs=[]
 for f in glob.glob(f'{day}/zb/*.json'):
     it=json.load(open(f));p=it['price'];mc=it.get('manageCost') or {};ex=mc.get('notIncludes') or []
@@ -62,7 +63,7 @@ def judge(x):
         if re.search(HIGH1,x['txt'] or ''): x['note']=((x.get('note')+', ') if x.get('note') else '')+'길보다 높은 1층(설명에 적힘)'
         else: f.append('1층(길보다 높은지 모름)')
     if x['yr'] and x['yr']<2000 and not (x['yr']>=1995 and x['ev'] and ('오피스텔' in x['type'] or x['hh']>=30 or x['af']>=7)): f.append('노후')
-    if x['tot']>70: f.append('예산')
+    if x['tot']>BUDGET: f.append('예산')
     if x['py']<5.5: f.append('5.5평 미만')   # 사용자 11-26: 정 안 되면 5.5평까지
     if '대로변' in (x['txt'] or ''): f.append('소음(대로변)')
     if x['ev'] is False and not re.search('엘리베이터|엘레베이터|엘베|승강기',x['txt'] or ''): f.append('엘리베이터 없음')
