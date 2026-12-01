@@ -103,7 +103,9 @@ def stats(k):
         if re.search(r'바퀴|바선생|박휘',c2): rn+=1;ry.add((r.get('date') or '')[:4])
         sv+=bool(re.search(SER2,c))
         o+=bool(re.search(OUT2,c))
-        fx+=bool(re.search(FIX2,c))
+        # 12-01: '보일러 틀어도 추워요'는 추위 얘기(사용자: 춥고 더운 건 상관없음) → 그런 문장의 보일러는 설비로 안 셈
+        cfx=' '.join(z for z in re.split(r'[.!?\n…]+',c) if not (re.search(r'보일러',z) and re.search(r'춥|추워|추움|추운|따뜻|난방|한기|외풍|웃풍',z) and not re.search(FIX2.replace('|보일러',''),z)))
+        fx+=bool(re.search(FIX2,cfx))
     return dict(n=n,w=w,f=f,b=b,sv=sv,o=o,fx=fx,rn=rn,ry=sorted(y for y in ry if y))
 def hit(c,n): return c/n>=0.3 and (c>=2 or n<=3)   # 11-26 사용자: 20%→30%(여의도자이처럼 후기 많은 건물이 다 걸러져서)   # 후기 3개 이하인 건물은 1명 불만도 제외(11-25: 불만이 없어야 함)
 def verdict(x):
@@ -148,7 +150,9 @@ def rv(x):
     """O=후기 있고 옆집·층간 소음 불만 없음(꼭대기층이면 층간 무시), △=후기 있고 일부 불만, X=찾아봤지만 없음, ?=지번 비공개 등"""
     st=stats(akey(x)) if has_jibun(x) else None
     if st:   # 사용자 11-25: 후기가 많은 건물이 불리하지 않게 비율로. 각 소음 불만이 10% 미만이면 O
-        n=st['n'];return 'O' if st['w']/n<0.1 and st['o']/n<0.1 and st['fx']/n<0.1 and (st['f']/n<0.1 or is_top(x)) else '△'
+        n=st['n'];good=st['w']/n<0.1 and st['o']/n<0.1 and st['fx']/n<0.1 and (st['f']/n<0.1 or is_top(x))
+        if n<5: return '○' if good else '▽'   # 12-01 사용자: 후기 1~4개는 '후기 적음'(○ 불만 없음/▽ 불만 있음) — 후기 많은 건물보다 아래
+        return 'O' if good else '△'
     m=RV.get(akey(x))
     if m and m.get('v')=='good': return 'O'
     return 'X' if has_jibun(x) else '?'   # 11-25 고침: 지번이 있는데 어디에도 후기가 없으면 X(전에는 reviews.json에 없으면 ?로 나옴)
@@ -184,8 +188,9 @@ def pros(x):
     return '장점: '+v if v else ''
 for x in ok:
     x['score']=score(x);x['flags']=[p for p in [pros(x)] if p]+([f"감점 {PEN[akey(x)][0]}({PEN[akey(x)][1]})"] if has_jibun(x) and akey(x) in PEN else [])+([x['note']] if x.get('note') else [])+(['지번 비공개라 후기 조회 불가'] if not has_jibun(x) else [])+[f for f,c in [('꼭대기층: 위층 소음 없음, 누수·더위 확인',x['af'] and x['fl']==x['af']),('대로변','대로변' in (x['txt'] or '')),('학교 앞','계원' in (x['txt'] or '')),('엘리베이터 없음',x['ev'] is False)] if c]
-GRP={'O':0,'△':0,'X':1}   # 사용자 11-25: 후기 있는 집·후기 없는 집·지번 비공개(후기 확인 불가)끼리 묶는다
-ok.sort(key=lambda x:(GRP.get(rv(x),2),x['score']<=-50,rv(x)!='O',-x['score'],x['tot']))   # 사용자 감점(-100) 받은 곳은 맨 아래   # 좋은 후기 있는 곳이 맨 위
+GRP={'O':0,'△':0,'○':0,'▽':0,'X':1}
+TIER={'O':0,'△':1,'○':2,'▽':3}   # 12-01: 후기 5개↑ 좋음 → 5개↑ 일부 불만 → 1~4개 불만 없음 → 1~4개 불만 있음   # 사용자 11-25: 후기 있는 집·후기 없는 집·지번 비공개(후기 확인 불가)끼리 묶는다
+ok.sort(key=lambda x:(GRP.get(rv(x),2),x['score']<=-50,TIER.get(rv(x),9),-x['score'],x['tot']))   # 사용자 감점(-100) 받은 곳은 맨 아래   # 좋은 후기 있는 곳이 맨 위
 allids={x['id'] for x in R}
 def next_weekday_9():
     d=datetime.date.today()+datetime.timedelta(days=1)
@@ -224,7 +229,7 @@ def transit(x):
 
 new=[x for x in ok if x['id'] not in prev['ok']]
 gone=[(i,v) for i,v in prev['ok'].items() if i not in allids]
-out=[f"후기: O=후기 있고 소음 불만 10% 미만(맨 위), △=후기 있고 일부 불만(주의 칸에 수), X=찾아봤지만 없음, ?=지번 비공개 등으로 못 찾음. 옆집·벽, 층간(꼭대기층 제외), 바깥(차·기차·유흥가) 소음을 쓴 사람이 각각 2명 이상·30% 이상이면 제외.\n",f"## 오늘 순위 (보증금 2천 이하, 월 실부담 99만 이하, 아크로 3km)\n","| 순위(후기 O/X/? · 전날 대비) | 매물 | 평수 | 보증금 | 월 실부담(월세+관리비+전기·가스 추정) | 회사까지(직선/도보) | 대중교통 | 입주 | 주의 | 링크 |","|---|---|---|---|---|---|---|---|---|---|"]
+out=[f"후기: O=후기 5개 이상·소음/설비 불만 10% 미만(맨 위), △=후기 5개 이상·일부 불만, ○=후기 1~4개·불만 없음(후기 적어 확신 낮음), ▽=후기 1~4개·불만 있음, X=찾아봤지만 없음, ?=지번 비공개 등으로 못 찾음. 옆집·벽, 층간(꼭대기층 제외), 바깥(차·기차·유흥가) 소음을 쓴 사람이 각각 2명 이상·30% 이상이면 제외.\n",f"## 오늘 순위 (보증금 2천 이하, 월 실부담 99만 이하, 아크로 3km)\n","| 순위(후기 O/X/? · 전날 대비) | 매물 | 평수 | 보증금 | 월 실부담(월세+관리비+전기·가스 추정) | 회사까지(직선/도보) | 대중교통 | 입주 | 주의 | 링크 |","|---|---|---|---|---|---|---|---|---|---|"]
 def arrow(x,n):
     p=prev['ok'].get(x['id'])
     if not p: return '🆕'

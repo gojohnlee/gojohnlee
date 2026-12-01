@@ -1,33 +1,33 @@
 {
 "ok": {
-"51200972": {
-"name": "안양시 만안구 안양동 387-9 6층",
-"price": "500/65",
-"link": "https://sp.zigbang.com/share/oneroom/51200972",
-"rank": 1
-},
-"50888867": {
-"name": "안양시 동안구 관양동 1447-8 4층",
-"price": "2000/50",
-"link": "https://sp.zigbang.com/share/oneroom/50888867",
-"rank": 2
-},
-"51305331": {
-"name": "안양시 동안구 호계동 1110-2 4층",
-"price": "500/40",
-"link": "https://sp.zigbang.com/share/oneroom/51305331",
-"rank": 3
-},
 "51411402": {
 "name": "안양시 동안구 관양동 1511-10 8층",
 "price": "1000/75",
 "link": "https://sp.zigbang.com/share/officetel/51411402",
-"rank": 4
+"rank": 1
 },
 "59909011": {
 "name": "경기도 안양시 동안구 관양동 1597 4층",
 "price": "1000/70",
 "link": "http://redirect.dabangapp.com/cg/dopM",
+"rank": 2
+},
+"51200972": {
+"name": "안양시 만안구 안양동 387-9 6층",
+"price": "500/65",
+"link": "https://sp.zigbang.com/share/oneroom/51200972",
+"rank": 3
+},
+"50888867": {
+"name": "안양시 동안구 관양동 1447-8 4층",
+"price": "2000/50",
+"link": "https://sp.zigbang.com/share/oneroom/50888867",
+"rank": 4
+},
+"51305331": {
+"name": "안양시 동안구 호계동 1110-2 4층",
+"price": "500/40",
+"link": "https://sp.zigbang.com/share/oneroom/51305331",
 "rank": 5
 },
 "51281812": {
