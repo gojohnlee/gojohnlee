@@ -17,7 +17,7 @@ PEN={'안양시 동안구 호계동 970-6':(-100,'바퀴벌레 후기 2/2명'),'
 KEEP={'안양시 동안구 관양동 1447-8':'후기 1개 중 외풍·날벌레 1명(감수)'}
 # 사용자 11-26: 후기 좋은 건물이라 조건 일부를 눈감고 넣어 봄(사용자가 직접 확인). 지번: (눈감는 조건, 주의 문구)
 KEEPF={'안양시 동안구 호계동 1110-2':({'엘리베이터 없음'},'옥탑방·엘리베이터 없음(확인용으로 넣음)'),
-       '안양시 만안구 안양동 387-9':({'예산'},'예산 초과(확인용으로 넣음)')}
+}
 KEEPTOP={'안양시 동안구 호계동 1110-2'}   # 11-26: 층간소음 후기 있는 건물이라 꼭대기층만 살림
 for _k,(_f,_n) in KEEPF.items(): KEEP.setdefault(_k,_n)
 def extra(x):
@@ -89,7 +89,7 @@ SER2=r'경매|빌라왕|보증금.{0,6}(안|못|늦)|담배|(보증금|전세금
 def stats(k):
     d=DG.get(k)
     if not d or not d.get('reviews'): return None
-    n=w=f=b=sv=o=fx=0;ry=set();rn=0
+    n=w=f=b=sv=sm=o=fx=0;ry=set();rn=0
     for r in d['reviews']:
         t=r['txt'];c=t.split('단점:',1)[1] if '단점:' in t else t
         kw=t.split('단점 키워드:',1)[1] if '단점 키워드:' in t else ''
@@ -101,12 +101,13 @@ def stats(k):
         b+=bool(re.search(BUG2,c)) or '벌레' in kw
         c2=re.sub(r'(바퀴|바선생|박휘)[^.!?\n]{0,12}(없|안 ?나|한 ?번도|못 ?봤|본 ?적 ?없)','',c)
         if re.search(r'바퀴|바선생|박휘',c2): rn+=1;ry.add((r.get('date') or '')[:4])
-        sv+=bool(re.search(SER2,c))
+        sv+=bool(re.search(SER2.replace('|담배',''),c))   # 12-03: 보증금·경매만
+        sm+=bool(re.search(r'담배|흡연',c))   # 12-03: 담배 냄새 따로
         o+=bool(re.search(OUT2,c))
         # 12-01: '보일러 틀어도 추워요'는 추위 얘기(사용자: 춥고 더운 건 상관없음) → 그런 문장의 보일러는 설비로 안 셈
         cfx=' '.join(z for z in re.split(r'[.!?\n…]+',c) if not (re.search(r'보일러',z) and re.search(r'춥|추워|추움|추운|따뜻|난방|한기|외풍|웃풍',z) and not re.search(FIX2.replace('|보일러',''),z)))
         fx+=bool(re.search(FIX2,cfx))
-    return dict(n=n,w=w,f=f,b=b,sv=sv,o=o,fx=fx,rn=rn,ry=sorted(y for y in ry if y))
+    return dict(n=n,w=w,f=f,b=b,sv=sv,sm=sm,o=o,fx=fx,rn=rn,ry=sorted(y for y in ry if y))
 def hit(c,n): return c/n>=0.3 and (c>=2 or n<=3)   # 11-26 사용자: 20%→30%(여의도자이처럼 후기 많은 건물이 다 걸러져서)   # 후기 3개 이하인 건물은 1명 불만도 제외(11-25: 불만이 없어야 함)
 def verdict(x):
     """(제외 사유 또는 None, 주의 문구 또는 None)"""
@@ -120,7 +121,7 @@ def verdict(x):
         if hit(st['f'],n) and not is_top(x): return f"층간소음 후기 {st['f']}/{n}명",None
         if hit(st['o'],n): return f"바깥 소음(차·기차·유흥가) 후기 {st['o']}/{n}명",None   # 사용자 11-24: 소음 없음 필수
         if hit(st['fx'],n): return f"설비(수압·배수·누수·곰팡이·결로 등) 후기 {st['fx']}/{n}명",None
-        parts=[f"후기 {n}개"]+[f"{lab} {st[key]}명" for key,lab in (('w','옆집·벽 소리'),('f','층간소음'),('o','바깥 소음'),('fx','설비'),('b','벌레'),('sv','담배·보증금')) if st[key]]
+        parts=[f"후기 {n}개"]+[f"{lab} {st[key]}명" for key,lab in (('w','옆집·벽 소리'),('f','층간소음'),('o','바깥 소음'),('fx','설비'),('b','벌레'),('sm','담배 냄새'),('sv','보증금·경매')) if st[key]]
         if hit(st['f'],n) and is_top(x): parts.append('꼭대기층이라 위층 소음은 없음')
         if x.get('proxy'): parts.append('·'.join(x['proxy']).replace('소음(대로변)','대로변')+'이지만 후기상 문제 적음')
         return None,', '.join(parts)
@@ -221,7 +222,7 @@ def transit(x):
     t=TR.get(x['id'])
     if not t: return '-'
     if 'err' in t: return '조회 실패'
-    m=re.search(r'(\d+시간\s*)?\d+분',t['t']);rides=[k for k in t['modes'] if k not in ('대중교통','도보','다음')]
+    m=re.search(r'(\d+시간\s*)?\d+분',t['t']);rides=[k for k in t['modes'] if k not in ('대중교통','도보','다음','주의')]
     parts=[s.strip() for s in t['t'].split('|')];veh=re.sub(r'\s+',' ',parts[3]).strip() if len(parts)>3 else ''
     kind=rides[0] if rides else ''
     veh=re.sub(r'[\ue000-\uf8ff]','',veh).strip()   # 구글 지도 아이콘 글꼴 문자(텔레그램에 '稭'처럼 깨져 보임)

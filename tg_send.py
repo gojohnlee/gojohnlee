@@ -3,7 +3,8 @@
 4000자씩 나눠 보낸다(텔레그램 한 메시지 한도 4096자). 실패하면 종료 코드 1."""
 import re, json, os, sys, urllib.request, urllib.parse
 
-tok = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+DRY = os.environ.get("DRY") == "1"
+tok = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() or ("x" if DRY else "")
 if not tok:
     sys.exit("TELEGRAM_BOT_TOKEN 없음")
 api = f"https://api.telegram.org/bot{tok}/"
@@ -71,20 +72,22 @@ def card(cells):
         if "후기 조회 불가" in x or "위층 소음 없음" in x or x == "누수·더위 확인": continue
         warns.append(x)
     url = re.search(r"\((https?://[^)]+)\)", link)
+    if pro and len(pro) > 70: pro = pro[:68] + "…"   # 12-03: 장점은 한 줄로
     out = [l1, l2, l3, rv] + (["👍 " + pro] if pro else []) + (["⚠ " + ", ".join(dict.fromkeys(warns))] if warns else []) + [url.group(1) if url else link, ""]
     return out
 def cards(t):
     out = []
     for ln in t.splitlines():
         s = ln.strip()
-        if s.startswith("후기: O="): continue
+        if s.startswith(("후기: O=","사라진 방(","대중교통:")): continue   # 12-03: 내부용 줄은 안 보냄
         if s.startswith("|") and s.endswith("|"):
             cells = [c.strip() for c in s.strip("|").split("|")]
             if all(set(c) <= set("-: ") for c in cells) or cells[0].startswith("순위"): continue
             out += card(cells) if len(cells) == 10 else [" / ".join(cells), ""]
             continue
-        s = re.sub(r"^## 오늘 순위.*", "【오늘 추천】 월 70만 이하 · 보증금 2천 이하 · 회사 3km 안", s)
-        s = re.sub(r"^## 좋은 후기 건물인데.*", "【후기 좋은데 조건을 조금 넘는 곳】 월 85만 이하", s)
+        s = re.sub(r"^## 오늘 순위.*?월 실부담 (\d+)만 이하.*", r"【오늘 추천】 월 \1만 이하 · 보증금 2천 이하 · 회사 3km 안", s)   # 12-03: 예산 숫자를 보고에서 읽음(70만 박혀 있던 것 고침)
+        s = re.sub(r"^## 좋은 후기 건물인데.*?(\d+)만 이하.*", r"【후기 좋은데 조건을 조금 넘는 곳】 월 \1만 이하", s)
+        s = re.sub(r"^## 예산만 초과.*?(\d+)만 넘고 (\d+)만 이하.*", r"【예산만 초과】 월 \1만 넘고 \2만 이하 (다른 조건·후기는 통과)", s)
         s = re.sub(r"^## 벌레 후기 원문.*", "【벌레 후기 원문】", s)
         s = re.sub(r"^###\s*(.*)", r"〔\1〕", s)
         s = re.sub(r"^##\s*(.*)", r"【\1】", s)
@@ -101,6 +104,8 @@ for line in text.splitlines(keepends=True):
     buf += line
 if buf.strip():
     parts.append(buf)
+if DRY:
+    print("\n=====\n".join(parts)); sys.exit()
 for p in parts:
     call("sendMessage", chat_id=chat, text=p, disable_web_page_preview="true")
 print(f"텔레그램 전송 {len(parts)}개, chat {chat[:3]}***")
