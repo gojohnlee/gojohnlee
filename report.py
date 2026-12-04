@@ -239,8 +239,13 @@ def arrow(x,n):
     return '–' if d==0 else (f'▲{d}' if d>0 else f'▼{-d}')
 H2,H3=out[2],out[3];del out[2:4];lastg=None
 GNAME=['후기 있는 집','후기 없는 집(당근·집품 모두 0개)','지번 비공개라 후기 확인 불가']
-for n,x in enumerate(ok[:15],1):
+# 12-04 사용자: 전입 불가 방은 따로 묶는다(순위 번호는 이어서). 12-01: 순위 전부 보냄 → 15곳 자르던 것 없앰
+NJ=lambda x:'전입 불가' in (x.get('note') or '')
+ok[:]=[x for x in ok if not NJ(x)]+[x for x in ok if NJ(x)]
+injj=False
+for n,x in enumerate(ok,1):
     g=GRP.get(rv(x),2)
+    if NJ(x) and not injj: out.append("\n## 전입 불가 (집주인이 주소 이전을 막은 방)\n");injj=True;lastg=None
     if g!=lastg: out+=[f"\n### {GNAME[g]}\n",H2,H3];lastg=g
     nm=f"{(x['addr'] or '').replace('경기도 ','')} {x['type'][:8]} {x['af']}층 건물의 {x['fl']}층 ({x['yr'] or '?'}년)"
     out.append(f"| {rv(x)} {n} {arrow(x,n)} | {nm} | {x.get('pyd',x['py']):.1f}평 | {x['dep']:,}만 | 약 {x['tot']}만 | {x['d']/1000:.1f}km ({round(x['d']*1.3/80)}분) | {transit(x)} | {movein(x)} | {', '.join(x['flags']) or '-'} | [{x['src']}]({x['link']}) |")
