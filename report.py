@@ -138,13 +138,22 @@ try:
         if _a and _l.get('lat') and _a not in EXCL and re.search(r'\d+(-\d+)?$',_a) and _a not in KEEP and verdict({'addr':_a,'af':1,'fl':0})[0]:
             EXCL.add(_a);BADPTS.append((_l['lat'],_l['lng'],_a))
 except Exception as e: print('나쁜 건물 좌표 불러오기 실패:',e)
+# 12-06 사용자: 위치 — 4호선(또는 9호선) 역 근처여야 하고, 회사에 가까울수록 좋다. 9호선은 이 일대에 역이 없다.
+STN={'인덕원역':(37.401172,126.976829),'평촌역':(37.394287,126.963883),'범계역':(37.389792,126.950767),'금정역':(37.372221,126.943429),'산본역':(37.358204,126.933080),'수리산역':(37.350350,126.925300)}
+STN_MAX=800   # 직선 800m ≈ 걸어서 13분
+def stn(x):
+    if not x.get('lat'): return None,9e9
+    return min(((k,math.hypot((x['lat']-a)*111000,(x['lng']-b)*88000)) for k,(a,b) in STN.items()),key=lambda t:t[1])
+for y in R: y['stn'],y['stnd']=stn(y)
 nok=[]
 for x in ok:
     nb=near_bad(x);why,note=verdict(x)
+    if x['stnd']>STN_MAX: x['res']=f"4호선역 {STN_MAX}m 밖({x['stn']} {int(x['stnd'])}m)" if x['stn'] else '위치 모름';continue
     if nb: x['res']='나쁜 후기 건물 60m 안: '+nb
     elif why: x['res']=why
     else:
         if note: x['note']=((x['note']+', ') if x.get('note') else '')+note
+        x['note']=f"{x['stn']} {int(x['stnd'])}m"+((', '+x['note']) if x.get('note') else '')
         nok.append(x)
 ok=nok
 def rv(x):
@@ -172,6 +181,7 @@ def score(x):
     s+=1 if x['tot']<=60 else 0
     s+=1 if (x['hh']>=100 or re.search(r'24시',t)) else 0
     s-=1 if x['py']<5.5 else 0
+    s+=3 if x['d']<=1000 else 2 if x['d']<=1500 else 1 if x['d']<=2200 else 0   # 12-06 사용자: 회사에 가까울수록
     return s
 # 사용자 11-25: 장점도 보여 달라 → 후기 장점 키워드(많이 나온 순)와 첫 후기 장점 앞부분
 def pros(x):
@@ -253,7 +263,7 @@ near=[]
 seen2=set()
 for x in R:
     hard=set(x.get('fails') or [])-PROXY
-    if x in ok or not hard or not (hard<={'예산','용도'} and ('용도' not in hard or '생활숙박' in x['type'])) or x['tot']>120 or not has_jibun(x): continue
+    if x in ok or not hard or not (hard<={'예산','용도'} and ('용도' not in hard or '생활숙박' in x['type'])) or x['tot']>120 or not has_jibun(x) or x.get('stnd',9e9)>STN_MAX: continue
     x['proxy']=[f for f in (x.get('fails') or []) if f in PROXY]   # 사용자 11-24: 다중생활·근린 등은 보고에서 아예 빼라
     if rv(x)!='O' or verdict(x)[0]: continue
     k2=(akey(x),x['fl'],x['rent'])
@@ -270,7 +280,7 @@ if near:
 BUDGET=99;BMAX=120;over=[];seen3={(akey(y),y['fl'],y['dep'],y['rent']) for y in near}
 for x in R:
     hard=set(x.get('fails') or [])-PROXY
-    if x in ok or hard!={'예산'} or x['tot']>BMAX: continue
+    if x in ok or hard!={'예산'} or x['tot']>BMAX or x.get('stnd',9e9)>STN_MAX: continue
     k3=(akey(x),x['fl'],x['dep'],x['rent'])
     if k3 in seen3: continue
     x['proxy']=[f for f in (x.get('fails') or []) if f in PROXY]
