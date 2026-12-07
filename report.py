@@ -250,6 +250,9 @@ def arrow(x,n):
 H2,H3=out[2],out[3];del out[2:4];lastg=None
 GNAME=['후기 있는 집','후기 없는 집(당근·집품 모두 0개)','지번 비공개라 후기 확인 불가']
 # 12-04 사용자: 전입 불가 방은 따로 묶는다(순위 번호는 이어서). 12-01: 순위 전부 보냄 → 15곳 자르던 것 없앰
+NJ_IDS={'59909011':'중개사 확인 12-07'}   # 사용자가 중개사에게 확인한 전입 불가 매물
+for _x in ok:
+    if _x['id'] in NJ_IDS and '전입 불가' not in (_x.get('note') or ''): _x['note']=((_x.get('note')+', ') if _x.get('note') else '')+f"전입 불가({NJ_IDS[_x['id']]})"
 NJ=lambda x:'전입 불가' in (x.get('note') or '')
 ok[:]=[x for x in ok if not NJ(x)]+[x for x in ok if NJ(x)]
 injj=False
