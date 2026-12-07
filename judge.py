@@ -26,7 +26,7 @@ for f in glob.glob(f'{day}/db/*.json'):
     loc=r.get('location');lat,lng=(loc[1],loc[0]) if isinstance(loc,list) else (loc['lat'],loc['lng'])
     mc=re.findall(r'[\d.]+',str(r.get('maintenance_cost_str')));hh=re.findall(r'\d+',str(r.get('household_num_str')))
     fs=str(r.get('building_floor_str'))
-    recs.append(dict(src='다방',id=str(r['seq']),link=r.get('shorten_url'),dep=int(mm.group(1)),rent=int(mm.group(2)),mc=float(mc[0]) if mc else 0,util=6,
+    recs.append(dict(src='다방',id=str(r['seq']),link=(f"https://www.dabangapp.com/room/{r['id']}" if r.get('id') else r.get('shorten_url')),dep=int(mm.group(1)),rent=int(mm.group(2)),mc=float(mc[0]) if mc else 0,util=6,
       type=','.join(r.get('building_use_types_str') or []) if isinstance(r.get('building_use_types_str'),list) else str(r.get('building_use_types_str')),af=flo(fs),fl=flo(r.get('room_floor_str'),flo(fs)),yr=yrof(r.get('building_approval_date_str')),area=r.get('room_size') or 0,
       ev=r.get('elevator_str')=='있음',hh=int(hh[0]) if hh else 0,addr=r.get('full_jibun_address_str'),d=dist(T,(lat,lng)),lat=lat,lng=lng,txt=(r.get('title') or '')+' '+(r.get('memo') or ''),title=r.get('title'),sales='월세',movein=r.get('moving_date') or ''))
 np=os.path.join(os.path.dirname(os.path.abspath(__file__)),'data','naver','latest.json')
