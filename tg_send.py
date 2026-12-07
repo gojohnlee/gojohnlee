@@ -72,8 +72,9 @@ def card(cells):
         if "후기 조회 불가" in x or "위층 소음 없음" in x or x == "누수·더위 확인": continue
         warns.append(x)
     url = re.search(r"\((https?://[^)]+)\)", link)
+    dno = re.search(r"\[다방 (\d+)\]", link)   # 12-07: 다방은 링크가 앱으로 안 열림 → 앱에서 검색할 매물번호를 같이 보여 줌
     if pro and len(pro) > 70: pro = pro[:68] + "…"   # 12-03: 장점은 한 줄로
-    out = [l1, l2, l3, rv] + (["👍 " + pro] if pro else []) + (["⚠ " + ", ".join(dict.fromkeys(warns))] if warns else []) + [url.group(1) if url else link, ""]
+    out = [l1, l2, l3, rv] + (["👍 " + pro] if pro else []) + (["⚠ " + ", ".join(dict.fromkeys(warns))] if warns else []) + ([f"다방 앱 매물번호 {dno.group(1)}"] if dno else []) + [url.group(1) if url else link, ""]
     return out
 def cards(t):
     out = []
